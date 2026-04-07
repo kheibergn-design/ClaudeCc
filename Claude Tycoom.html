@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HASH BARON</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060810;
+  --panel: rgba(12,16,28,0.92);
+  --border: rgba(0,200,255,0.12);
+  --accent: #00e5ff;
+  --gold: #ffd600;
+  --green: #00e676;
+  --red: #ff1744;
+  --orange: #ff6d00;
+  --purple: #d500f9;
+  --text: #e8f4ff;
+  --dim: rgba(200,220,255,0.45);
+  --font-hud: 'Orbitron', monospace;
+  --font-body: 'Rajdhani', sans-serif;
+  --r: 14px;
+  --glow-a: 0 0 20px rgba(0,229,255,0.3);
+  --glow-g: 0 0 20px rgba(0,230,118,0.3);
+  --glow-r: 0 0 20px rgba(255,23,68,0.3);
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+body { background:var(--bg); color:var(--text); font-family:var(--font-body); height:100dvh; display:flex; justify-content:center; overflow:hidden; }
+
+/* CANVAS BACKGROUND */
+#canvas-bg { position:fixed; top:0; left:0; width:100%; height:100%; z-index:0; opacity:0.55; pointer-events:none; }
+
+#game { width:100%; max-width:430px; height:100dvh; display:flex; flex-direction:column; position:relative; overflow:hidden; z-index:1; }
+
+/* ─── HEADER ─── */
+header {
+  padding: 12px 16px 10px;
+  background: linear-gradient(180deg, rgba(8,12,24,0.98) 0%, rgba(6,8,16,0.95) 100%);
+  border-bottom: 1px solid var(--border);
+  position: relative; z-index: 100;
+  flex-shrink: 0;
+}
+
+.hdr-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.game-logo {
+  font-family: var(--font-hud);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.25em;
+  color: var(--accent);
+  text-shadow: 0 0 15px var(--accent);
+}
+.hdr-pills {
+  display: flex;
+  gap: 6px;
+}
+.hpill {
+  font-family: var(--font-hud);
+  font-size: 9px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 99px;
+  border: 1px solid;
+  letter-spacing: 0.1em;
+}
+.hpill.stars { border-color: var(--gold); color: var(--gold); text-shadow: 0 0 8px var(--gold); }
+.hpill.btc { border-color: #f7931a; color: #f7931a; }
+
+/* MINE BUTTON AREA */
+#mine-area {
+  position: relative;
+  background: linear-gradient(135deg, rgba(0,229,255,0.05) 0%, rgba(0,0,0,0.4) 100%);
+  border: 1px solid rgba(0,229,255,0.2);
+  border-radius: var(--r);
+  padding: 14px 16px 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  overflow: hidden;
+}
+#mine-area::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(0,229,255,0.08), transparent 60%);
+  border-radius: var(--r);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+#mine-area:active::before { opacity: 1; }
+#mine-area:active { transform: scale(0.98); border-color: var(--accent); box-shadow: var(--glow-a); }
+
+.mine-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+.balance-block { flex: 1; min-width: 0; }
+#balance {
+  font-family: var(--font-hud);
+  font-size: 36px;
+  font-weight: 900;
+  color: var(--gold);
+  text-shadow: 0 0 25px rgba(255,214,0,0.5);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bal-sub {
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-top: 3px;
+}
+.cps-badge {
+  font-family: var(--font-hud);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--green);
+  text-shadow: 0 0 10px var(--green);
+  padding: 6px 10px;
+  background: rgba(0,230,118,0.08);
+  border: 1px solid rgba(0,230,118,0.2);
+  border-radius: 10px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.cps-label { font-size: 8px; color: rgba(200,220,255,0.4); letter-spacing: 0.12em; display: block; text-transform: uppercase; margin-bottom: 2px; }
+
+.stat-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-top: 10px;
+}
+.sbox {
+  padding: 5px 6px;
+  background: rgba(0,0,0,0.35);
+  border: 1px solid rgba(255,255,255,0.05);
+  border-radius: 8px;
+}
+.sbox-k { font-size: 7px; color: var(--dim); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 2px; }
+.sbox-v { font-size: 10px; font-weight: 700; font-family: var(--font-hud); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sbox-v.g { color: var(--green); }
+.sbox-v.b { color: var(--accent); }
+.sbox-v.r { color: var(--red); }
+.sbox-v.y { color: var(--gold); }
+
+/* Level badge */
+.lvl-badge {
+  position: absolute;
+  top: -1px; right: -1px;
+  background: linear-gradient(135deg, var(--gold), #ff8f00);
+  color: #000;
+  font-family: var(--font-hud);
+  font-size: 9px;
+  font-weight: 900;
+  padding: 3px 9px;
+  border-radius: 0 var(--r) 0 var(--r);
+  letter-spacing: 0.1em;
+}
+
+/* Level progress */
+.lvl-bar-wrap {
+  height: 3px;
+  background: rgba(255,255,255,0.07);
+  border-radius: 99px;
+  margin-top: 8px;
+  overflow: hidden;
+  position: relative;
+}
+#lvl-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--purple));
+  box-shadow: 0 0 10px var(--accent);
+  width: 0%;
+  transition: width 0.4s ease;
+  position: relative;
+  overflow: hidden;
+}
+#lvl-bar::after {
+  content: '';
+  position: absolute;
+  top:0; left:-60%; width:40%; height:100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.7), transparent);
+  animation: shimmer 2.5s infinite;
+}
+@keyframes shimmer { to { left:130%; } }
+
+/* ─── SCROLL AREA ─── */
+#scroll { flex:1; overflow-y:auto; overflow-x:hidden; z-index:1; -webkit-overflow-scrolling:touch; }
+#scroll::-webkit-scrollbar { width:3px; }
+#scroll::-webkit-scrollbar-track { background:transparent; }
+#scroll::-webkit-scrollbar-thumb { background: rgba(0,229,255,0.25); border-radius:99px; }
+#scroll-inner { padding: 14px 14px 100px; display:flex; flex-direction:column; gap:14px; }
+.page { display:none; flex-direction:column; gap:14px; }
+.page.active { display:flex; }
+
+.section-label {
+  font-family: var(--font-hud);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--dim);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+/* ─── ASSET CARD ─── */
+.acard {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 13px 14px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.1s;
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(10px);
+}
+.acard::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(0,229,255,0.3), transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.acard.can-buy { border-color: rgba(0,229,255,0.35); box-shadow: 0 0 18px rgba(0,229,255,0.1); }
+.acard.can-buy::before { opacity: 1; }
+.acard:active { transform: scale(0.97); }
+
+.acard-top { display: flex; align-items: center; gap: 12px; }
+.acard-icon {
+  width: 52px; height: 52px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.07);
+  flex-shrink: 0;
+  position: relative;
+}
+.acard-icon .owned-badge {
+  position: absolute;
+  bottom: -5px; right: -5px;
+  background: var(--accent);
+  color: #000;
+  font-family: var(--font-hud);
+  font-size: 8px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 5px;
+  line-height: 1.4;
+}
+.acard-info { flex:1; min-width:0; }
+.acard-name { font-family: var(--font-hud); font-size: 13px; font-weight: 700; letter-spacing: 0.05em; }
+.acard-sub { font-size: 11px; color: var(--dim); margin-top: 2px; }
+.acard-right { text-align:right; flex-shrink:0; }
+.acard-inc { font-family: var(--font-hud); font-size: 15px; font-weight: 700; }
+.acard-per { font-size: 9px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; }
+
+.acard-bar-wrap {
+  height: 22px;
+  background: rgba(0,0,0,0.45);
+  border-radius: 6px;
+  overflow: hidden;
+  position: relative;
+  margin-top: 10px;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+.acard-bar { height:100%; width:0%; transition:width 0.1s linear; }
+.acard-bar-lbl {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: var(--font-hud);
+  text-shadow: 0 1px 4px #000;
+  letter-spacing: 0.05em;
+}
+
+/* BUY BADGE */
+.buy-now-badge {
+  position: absolute;
+  top: 13px; right: 14px;
+  background: var(--accent);
+  color: #000;
+  font-family: var(--font-hud);
+  font-size: 8px;
+  font-weight: 900;
+  padding: 3px 8px;
+  border-radius: 5px;
+  letter-spacing: 0.1em;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.acard.can-buy .buy-now-badge { opacity: 1; }
+
+/* ─── TUTORIAL OVERLAY ─── */
+#tutorial {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.92);
+  backdrop-filter: blur(20px);
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+  gap: 20px;
+}
+.tut-logo {
+  font-family: var(--font-hud);
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--accent);
+  text-shadow: 0 0 30px var(--accent);
+  letter-spacing: 0.2em;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.7;} }
+.tut-title { font-family: var(--font-hud); font-size: 16px; color: var(--gold); letter-spacing: 0.1em; text-align:center; }
+.tut-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+.tut-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: rgba(0,229,255,0.04);
+  border: 1px solid rgba(0,229,255,0.1);
+  border-radius: 10px;
+  padding: 12px;
+}
+.tut-icon { font-size: 24px; flex-shrink:0; }
+.tut-text { font-size: 13px; line-height: 1.5; color: rgba(220,235,255,0.85); }
+.tut-text strong { color: var(--accent); font-family: var(--font-hud); font-size: 12px; letter-spacing:0.08em; }
+.tut-btn {
+  width: 100%;
+  padding: 16px;
+  background: var(--accent);
+  color: #000;
+  border: none;
+  border-radius: 12px;
+  font-family: var(--font-hud);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  cursor: pointer;
+  box-shadow: 0 0 25px rgba(0,229,255,0.4);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.tut-btn:active { transform: scale(0.97); }
+
+/* ─── BILL MODAL ─── */
+#bill-modal {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.92);
+  backdrop-filter: blur(20px);
+  z-index: 2500;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+  gap: 16px;
+}
+.bm-icon { font-size: 60px; }
+.bm-title { font-family: var(--font-hud); font-size: 22px; font-weight: 900; color: var(--red); text-shadow: var(--glow-r); letter-spacing: 0.1em; text-align:center; }
+.bm-body { font-size: 14px; color: var(--dim); text-align:center; line-height: 1.6; }
+.bm-amount { font-family: var(--font-hud); font-size: 32px; font-weight: 900; color: var(--gold); }
+.bm-actions { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 10px; }
+.bm-pay { width:100%; padding:16px; background: linear-gradient(135deg, var(--green), #00a152); color:#000; border:none; border-radius:12px; font-family:var(--font-hud); font-size:14px; font-weight:700; letter-spacing:0.1em; cursor:pointer; transition:transform 0.1s; }
+.bm-pay:active { transform:scale(0.97); }
+.bm-dismiss { width:100%; padding:12px; background:rgba(255,255,255,0.05); color:var(--dim); border:1px solid rgba(255,255,255,0.1); border-radius:12px; font-family:var(--font-hud); font-size:11px; letter-spacing:0.12em; cursor:pointer; }
+
+/* ─── MODAL (STATS) ─── */
+#modal {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.95);
+  backdrop-filter: blur(20px);
+  z-index: 2000;
+  display: none;
+  flex-direction: column;
+  padding: 0;
+  overflow-y: auto;
+}
+.modal-inner { padding: 50px 24px 30px; display: flex; flex-direction: column; gap: 0; }
+.modal-title { font-family: var(--font-hud); font-size: 22px; font-weight: 900; color: var(--accent); letter-spacing: 0.15em; margin-bottom: 4px; }
+.modal-sub { font-size: 12px; color: var(--dim); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 24px; }
+.stat-row { display:flex; justify-content:space-between; align-items:center; padding:14px 0; border-bottom:1px solid rgba(255,255,255,0.05); }
+.stat-row:last-of-type { border-bottom: none; }
+.stat-k { font-size: 13px; color: var(--dim); }
+.stat-v { font-family: var(--font-hud); font-size: 13px; font-weight: 700; color: var(--gold); }
+.modal-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+.mbtn { width:100%; padding:16px; border:none; border-radius:12px; font-family:var(--font-hud); font-size:12px; font-weight:700; letter-spacing:0.12em; cursor:pointer; transition:transform 0.1s, opacity 0.2s; }
+.mbtn:active { transform:scale(0.97); }
+.mbtn.close { background: var(--accent); color:#000; }
+.mbtn.prestige { background: linear-gradient(135deg, var(--green), #69f0ae); color:#001a0a; }
+.mbtn.prestige:disabled { opacity: 0.35; cursor:not-allowed; }
+.mbtn.danger { background: rgba(255,23,68,0.15); border: 1px solid rgba(255,23,68,0.3); color: var(--red); }
+
+/* ─── POWER STORE ─── */
+.pcard {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 14px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  backdrop-filter: blur(10px);
+  transition: border-color 0.2s;
+}
+.pcard.can-buy { border-color: rgba(0,229,255,0.35); }
+.pcard-icon { font-size: 32px; flex-shrink: 0; }
+.pcard-body { flex:1; min-width:0; }
+.pcard-name { font-family: var(--font-hud); font-size: 13px; font-weight: 700; }
+.pcard-blurb { font-size: 11px; color: var(--dim); margin-top: 2px; line-height: 1.4; }
+.pcard-cost { font-size: 11px; color: var(--accent); margin-top: 4px; font-family: var(--font-hud); }
+.pcard-buy {
+  padding: 8px 14px;
+  background: var(--accent);
+  color: #000;
+  border: none;
+  border-radius: 8px;
+  font-family: var(--font-hud);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.1s, opacity 0.2s;
+  white-space: nowrap;
+}
+.pcard-buy:disabled { opacity:0.35; cursor:not-allowed; background: rgba(255,255,255,0.1); color: var(--dim); }
+.pcard-buy:not(:disabled):active { transform:scale(0.95); }
+.store-summary-wrap {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 14px;
+  backdrop-filter: blur(10px);
+}
+.store-row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.05); font-size:13px; }
+.store-row:last-child { border:none; }
+.store-v { font-family:var(--font-hud); font-size:12px; color:var(--green); font-weight:700; }
+
+/* ─── INFO PAGE ─── */
+.info-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 16px;
+  backdrop-filter: blur(10px);
+}
+.info-title { font-family: var(--font-hud); font-size: 16px; font-weight: 700; color: var(--accent); margin-bottom: 12px; letter-spacing: 0.1em; }
+.tip-item { display:flex; gap:12px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.05); font-size:13px; line-height:1.5; color:rgba(220,235,255,0.8); }
+.tip-item:last-child { border:none; }
+.tip-icon { font-size:18px; flex-shrink:0; margin-top:1px; }
+.tip-strong { font-family:var(--font-hud); font-size:11px; color:var(--accent); display:block; margin-bottom:2px; letter-spacing:0.08em; }
+
+/* ─── LEADERBOARD ─── */
+.lb-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 16px;
+  backdrop-filter: blur(10px);
+}
+.lb-title { font-family: var(--font-hud); font-size: 16px; color: var(--accent); letter-spacing: 0.12em; margin-bottom: 6px; }
+.lb-sub { font-size: 12px; color: var(--dim); margin-bottom: 16px; line-height: 1.5; }
+.rank-list { display:flex; flex-direction:column; gap:8px; }
+.rank-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: rgba(0,0,0,0.3);
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+.rank-num { font-family:var(--font-hud); font-size:13px; font-weight:900; width:24px; text-align:center; color:var(--dim); }
+.rank-num.you { color: var(--gold); }
+.rank-label { flex:1; font-size:13px; }
+.rank-stars { font-family:var(--font-hud); font-size:11px; color:var(--gold); }
+.tier-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-family: var(--font-hud);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  margin-top: 14px;
+}
+
+/* ─── FLOATING HUD BUTTONS ─── */
+.hud-btn {
+  position: absolute;
+  right: 16px;
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  display: flex; flex-direction:column; align-items:center; justify-content:center;
+  cursor: pointer; border: 2px solid rgba(255,255,255,0.2);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  font-size: 10px; font-weight: 700;
+  color: #fff;
+  z-index: 1000;
+  transition: transform 0.15s, opacity 0.15s;
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+  font-family: var(--font-hud);
+  letter-spacing: 0.05em;
+  gap: 2px;
+}
+.hud-btn:active { transform: scale(0.9); }
+.hud-btn .hico { font-size: 22px; line-height: 1; }
+.hud-btn .htxt { font-size: 8px; opacity: 0.9; }
+
+#stats-btn { bottom: 88px; background: rgba(0,100,150,0.6); border-color: rgba(0,229,255,0.4); }
+#ad-btn { bottom: 158px; background: rgba(0,100,50,0.6); border-color: rgba(0,230,118,0.4); display:none; }
+#ad-btn.visible { display:flex; }
+#surge-btn { bottom: 228px; background: rgba(150,30,0,0.6); border-color: rgba(255,109,0,0.4); display:none; }
+#surge-btn.ready { display:flex; animation: surgeAnim 1.2s infinite; }
+#bill-btn { bottom: 298px; display:none; }
+#bill-btn.visible { display:flex; animation: billAnim 2.5s infinite; }
+
+@keyframes surgeAnim { 0%,100%{transform:scale(1);} 50%{transform:scale(1.1);} }
+@keyframes billAnim { 0%,88%{transform:scale(1) rotate(0);} 91%{transform:scale(1.08) rotate(6deg);} 94%{transform:scale(1.08) rotate(-6deg);} 97%{transform:scale(1.08) rotate(4deg);} 100%{transform:scale(1) rotate(0);} }
+
+/* Surge glow overlay */
+body.surge #game::after {
+  content: '';
+  position: absolute; inset: 0;
+  box-shadow: inset 0 0 0 6px var(--orange);
+  pointer-events: none; z-index: 500;
+  animation: surgeGlow 0.5s infinite;
+  border-radius: 0;
+}
+@keyframes surgeGlow { 0%,100%{opacity:0.15;} 50%{opacity:0.7;} }
+
+/* ─── BOTTOM NAV ─── */
+#bottom-nav {
+  position: absolute;
+  bottom: 12px; left: 12px; right: 12px;
+  z-index: 1200;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  padding: 7px;
+  background: rgba(6,8,16,0.95);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 -4px 30px rgba(0,0,0,0.5);
+}
+.nbtn {
+  border: none;
+  background: transparent;
+  color: var(--dim);
+  padding: 5px 2px;
+  min-height: 44px;
+  font-family: var(--font-hud);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+  border-radius: 10px;
+  transition: 0.15s;
+  position: relative;
+}
+.nbtn .nico { font-size: 18px; line-height: 1; }
+.nbtn.active { color: var(--accent); background: rgba(0,229,255,0.08); box-shadow: inset 0 0 0 1px rgba(0,229,255,0.2); }
+.nbtn .notif-dot {
+  position: absolute;
+  top: 6px; right: 8px;
+  width: 6px; height: 6px;
+  background: var(--red);
+  border-radius: 50%;
+  border: 1px solid var(--bg);
+  display: none;
+}
+.nbtn .notif-dot.show { display: block; }
+
+/* ─── ACHIEVEMENTS ─── */
+.ach-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 14px;
+  display: flex; gap: 12px; align-items: center;
+  backdrop-filter: blur(10px);
+  transition: border-color 0.3s;
+}
+.ach-card.earned { border-color: rgba(255,214,0,0.4); background: rgba(255,214,0,0.04); }
+.ach-icon { font-size: 28px; flex-shrink:0; }
+.ach-body { flex:1; }
+.ach-name { font-family: var(--font-hud); font-size: 12px; letter-spacing:0.08em; }
+.ach-desc { font-size: 11px; color: var(--dim); margin-top: 2px; }
+.ach-status { font-family: var(--font-hud); font-size: 10px; color: var(--dim); flex-shrink:0; }
+.ach-status.done { color: var(--gold); }
+
+/* ─── TOAST ─── */
+#toast-container {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  z-index: 5000;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-top: 12px;
+}
+.toast {
+  background: rgba(10,14,28,0.96);
+  border: 1px solid rgba(0,229,255,0.3);
+  border-radius: 10px;
+  padding: 8px 16px;
+  font-family: var(--font-hud);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5), 0 0 20px rgba(0,229,255,0.1);
+  animation: toastIn 0.3s ease, toastOut 0.4s ease 2.6s forwards;
+  white-space: nowrap;
+}
+@keyframes toastIn { from{opacity:0;transform:translateY(-10px) scale(0.9);} to{opacity:1;transform:translateY(0) scale(1);} }
+@keyframes toastOut { to{opacity:0;transform:translateY(-10px) scale(0.9);} }
+
+/* ─── COMING SOON ─── */
+.coming-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 30px;
+  text-align: center;
+  backdrop-filter: blur(10px);
+}
+.coming-card .coming-icon { font-size: 40px; margin-bottom: 12px; }
+.coming-card .coming-title { font-family: var(--font-hud); font-size: 16px; color: var(--accent); letter-spacing: 0.12em; margin-bottom: 8px; }
+.coming-card .coming-body { font-size: 13px; color: var(--dim); line-height: 1.6; }
+
+/* ─── POWER CUT OVERLAY ─── */
+#powercut {
+  position: absolute;
+  inset: 0;
+  background: rgba(200,0,0,0.07);
+  pointer-events: none;
+  z-index: 900;
+  display: none;
+  animation: pcFlicker 1s infinite;
+}
+#powercut.show { display: block; }
+@keyframes pcFlicker { 0%,100%{opacity:0;} 10%,30%,50%,70%,90%{opacity:1;} 20%,40%,60%,80%{opacity:0.3;} }
+</style>
+</head>
+<body>
+
+<canvas id="canvas-bg"></canvas>
+
+<div id="game">
+  <div id="powercut"></div>
+  <div id="toast-container"></div>
+
+  <!-- TUTORIAL -->
+  <div id="tutorial">
+    <div class="tut-logo">HASH BARON</div>
+    <div class="tut-title">HOW TO DOMINATE</div>
+    <div class="tut-grid">
+      <div class="tut-item">
+        <span class="tut-icon">⛏️</span>
+        <div class="tut-text"><strong>TAP TO MINE</strong><br>Tap the balance display to earn coins. Upgrade tap power to earn more per click.</div>
+      </div>
+      <div class="tut-item">
+        <span class="tut-icon">🏭</span>
+        <div class="tut-text"><strong>BUY RIGS</strong><br>Rigs earn coins automatically. The higher the rig, the more it earns per cycle.</div>
+      </div>
+      <div class="tut-item">
+        <span class="tut-icon">🔌</span>
+        <div class="tut-text"><strong>PAY YOUR BILLS</strong><br>Every 5 minutes a power bill arrives. Ignore it too long and your operation goes dark!</div>
+      </div>
+      <div class="tut-item">
+        <span class="tut-icon">⭐</span>
+        <div class="tut-text"><strong>PRESTIGE FOR STARS</strong><br>Reset at $1M+ to earn a +25% bonus on your next run. Stars are your legacy.</div>
+      </div>
+    </div>
+    <button class="tut-btn" onclick="closeTutorial()">START MINING →</button>
+  </div>
+
+  <!-- BILL MODAL -->
+  <div id="bill-modal">
+    <div class="bm-icon">🔌</div>
+    <div class="bm-title">POWER BILL ARRIVED</div>
+    <div class="bm-body">Your mining operation has consumed energy.<br>Pay now or lose power in <strong id="bm-countdown" style="color:var(--red)">60 min</strong>.</div>
+    <div class="bm-amount" id="bm-amount">$0</div>
+    <div class="bm-body" style="font-size:12px;" id="bm-balance-check"></div>
+    <div class="bm-actions">
+      <button class="bm-pay" onclick="payBill(); closeBillModal()">PAY NOW</button>
+      <button class="bm-dismiss" onclick="closeBillModal()">I'LL DEAL WITH IT LATER</button>
+    </div>
+  </div>
+
+  <!-- STATS MODAL -->
+  <div id="modal">
+    <div class="modal-inner">
+      <div class="modal-title">TERMINAL</div>
+      <div class="modal-sub">Run stats & controls</div>
+      <div class="stat-row"><span class="stat-k">Total Mined</span><span class="stat-v" id="st-total">$0</span></div>
+      <div class="stat-row"><span class="stat-k">Manual Clicks</span><span class="stat-v" id="st-clicks">0</span></div>
+      <div class="stat-row"><span class="stat-k">Current Level</span><span class="stat-v" id="st-level">1 / 10</span></div>
+      <div class="stat-row"><span class="stat-k">Stars Earned</span><span class="stat-v" id="st-stars">⭐ 0</span></div>
+      <div class="stat-row"><span class="stat-k">Prestige Bonus</span><span class="stat-v" id="st-bonus">+0%</span></div>
+      <div class="stat-row"><span class="stat-k">Outstanding Bill</span><span class="stat-v" id="st-bill">Clear</span></div>
+      <div class="stat-row"><span class="stat-k">Ad Boost</span><span class="stat-v" id="st-boost">Offline</span></div>
+      <div class="stat-row"><span class="stat-k">Best Run</span><span class="stat-v" id="st-best">$0</span></div>
+      <div class="modal-actions">
+        <button class="mbtn close" onclick="toggleStats(false)">BACK TO MINING</button>
+        <button class="mbtn prestige" id="prestige-btn" onclick="prestige()">PRESTIGE FOR +25% BONUS</button>
+        <button class="mbtn danger" onclick="hardReset()">HARD RESET</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header>
+    <div class="hdr-top">
+      <div class="game-logo">HASH BARON</div>
+      <div class="hdr-pills">
+        <div class="hpill stars">★ <span id="s-stars">0</span></div>
+        <div class="hpill btc">₿ <span id="s-btc">0.000000</span></div>
+      </div>
+    </div>
+    <div id="mine-area" onclick="mine(event)">
+      <div class="lvl-badge" id="level-badge">LVL 1</div>
+      <div class="mine-row">
+        <div class="balance-block">
+          <div id="balance">$0</div>
+          <div class="bal-sub">tap to mine</div>
+        </div>
+        <div class="cps-badge">
+          <span class="cps-label">per sec</span>
+          <span id="cps">+0.00</span>
+        </div>
+      </div>
+      <div class="stat-strip">
+        <div class="sbox"><div class="sbox-k">Tap</div><div class="sbox-v b" id="tap-power-display">$1</div></div>
+        <div class="sbox"><div class="sbox-k">Bill</div><div class="sbox-v g" id="bill-status">Clear</div></div>
+        <div class="sbox"><div class="sbox-k">Boost</div><div class="sbox-v" id="boost-status" style="color:var(--dim)">Off</div></div>
+        <div class="sbox"><div class="sbox-k">Next Lvl</div><div class="sbox-v y" id="lvl-pct">0%</div></div>
+      </div>
+      <div class="lvl-bar-wrap"><div id="lvl-bar"></div></div>
+    </div>
+  </header>
+
+  <!-- SCROLL -->
+  <div id="scroll">
+    <div id="scroll-inner">
+
+      <!-- MINING PAGE -->
+      <section class="page active" id="page-mining">
+        <div class="section-label">Upgrades</div>
+        <div id="assets-container"></div>
+      </section>
+
+      <!-- INFO PAGE -->
+      <section class="page" id="page-info">
+        <div class="info-card">
+          <div class="info-title">FIELD GUIDE</div>
+          <div class="tip-item"><span class="tip-icon">⚡</span><div><span class="tip-strong">TAP POWER FIRST</span>Early tap upgrades snowball faster than passive rigs at the start.</div></div>
+          <div class="tip-item"><span class="tip-icon">📈</span><div><span class="tip-strong">CPS BREAKPOINTS</span>Buy the next rig tier when it meaningfully increases your coins/sec.</div></div>
+          <div class="tip-item"><span class="tip-icon">🔌</span><div><span class="tip-strong">RESPECT THE BILL</span>Paying early beats scrambling during a power-cut countdown. Green energy helps.</div></div>
+          <div class="tip-item"><span class="tip-icon">⚡</span><div><span class="tip-strong">TIME YOUR SURGE</span>Pop surge right after a big rig purchase or during a bill-free window.</div></div>
+          <div class="tip-item"><span class="tip-icon">⭐</span><div><span class="tip-strong">LOOP FOR STARS</span>Once income is stable, aim for Level 10 speed — stars are your true rank.</div></div>
+          <div class="tip-item"><span class="tip-icon">🔋</span><div><span class="tip-strong">INVEST IN ENERGY</span>Wind → Solar → Nuclear dramatically cuts your bill rate. Invest early.</div></div>
+        </div>
+      </section>
+
+      <!-- ACHIEVEMENTS PAGE -->
+      <section class="page" id="page-ach">
+        <div class="section-label">Achievements</div>
+        <div id="ach-list"></div>
+      </section>
+
+      <!-- LEADERBOARD PAGE -->
+      <section class="page" id="page-lb">
+        <div class="lb-card">
+          <div class="lb-title">HALL OF FAME</div>
+          <div class="lb-sub">Local leaderboard. Real rankings coming when multiplayer is live.</div>
+          <div class="rank-list" id="rank-list"></div>
+        </div>
+      </section>
+
+      <!-- INVESTMENTS PAGE -->
+      <section class="page" id="page-store">
+        <div class="section-label">Energy Infrastructure</div>
+        <div class="store-summary-wrap">
+          <div class="store-row"><span>Bill Reduction</span><span class="store-v" id="store-discount">0%</span></div>
+          <div class="store-row"><span>Current Bill Rate</span><span class="store-v" id="store-rate">50%</span></div>
+          <div class="store-row"><span>Next Bill In</span><span class="store-v" id="store-next">5:00</span></div>
+        </div>
+        <div id="power-store"></div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- HUD BUTTONS -->
+  <div id="stats-btn" class="hud-btn" onclick="toggleStats(true)">
+    <span class="hico">☰</span>
+    <span class="htxt">STATS</span>
+  </div>
+  <div id="ad-btn" class="hud-btn" onclick="watchAd()">
+    <span class="hico">▶️</span>
+    <span class="htxt">2X</span>
+  </div>
+  <div id="surge-btn" class="hud-btn" onclick="surge()">
+    <span class="hico">⚡</span>
+    <span class="htxt" id="surge-timer">SURGE</span>
+  </div>
+  <div id="bill-btn" class="hud-btn" onclick="openBillModal()">
+    <span class="hico" id="bill-icon">🔌</span>
+    <span class="htxt" id="bill-timer-txt">BILL</span>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav id="bottom-nav">
+    <button class="nbtn active" onclick="switchTab('mining')"><span class="nico">⛏️</span><span>Mine</span></button>
+    <button class="nbtn" onclick="switchTab('store')"><span class="nico">⚡</span><span>Energy</span></button>
+    <button class="nbtn" onclick="switchTab('ach')"><span class="nico">🏆</span><span>Ach</span><span class="notif-dot" id="ach-dot"></span></button>
+    <button class="nbtn" onclick="switchTab('lb')"><span class="nico">★</span><span>Ranks</span></button>
+    <button class="nbtn" onclick="switchTab('info')"><span class="nico">ℹ</span><span>Guide</span></button>
+  </nav>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════
+const ASSETS = [
+  { id:'eth',   n:'ETH RIG',      i:'💎', c:10,      inc:0.8,    col:'#00b0ff', t:2000  },
+  { id:'btc',   n:'BTC MINER',    i:'₿',  c:150,     inc:10,     col:'#f7931a', t:3000  },
+  { id:'nft',   n:'NFT FORGE',    i:'🖼️', c:1200,    inc:50,     col:'#d500f9', t:5000  },
+  { id:'farm',  n:'HASH FARM',    i:'🏭', c:15000,   inc:300,    col:'#00e676', t:8000  },
+  { id:'wall',  n:'DEFI VAULT',   i:'💼', c:80000,   inc:1500,   col:'#2979ff', t:12000 },
+  { id:'chain', n:'L1 CHAIN',     i:'⛓️', c:500000,  inc:10000,  col:'#aa00ff', t:20000 },
+  { id:'ai',    n:'AI CLUSTER',   i:'🤖', c:2500000, inc:60000,  col:'#ff6d00', t:30000 },
+  { id:'quant', n:'QUANT FUND',   i:'📡', c:15000000,inc:400000, col:'#00e5ff', t:45000 }
+];
+
+const POWER_UPGRADES = [
+  { id:'wind',    name:'Wind Farm',    icon:'🌬️', reduction:0.05, cost:200000,   blurb:'Steady renewable output. Takes the edge off each bill cycle.' },
+  { id:'solar',   name:'Solar Array',  icon:'☀️',  reduction:0.10, cost:2500000,  blurb:'Store daytime energy. Bills drop noticeably.' },
+  { id:'nuclear', name:'Nuclear Core', icon:'☢️',  reduction:0.25, cost:25000000, blurb:'Massive infrastructure. Bills shrink dramatically.' }
+];
+
+const LEVELS = [
+  {req:25000},{req:150000},{req:1000000},{req:10000000},{req:50000000},
+  {req:250000000},{req:1000000000},{req:5000000000},{req:25000000000},{req:100000000000}
+];
+
+const ACHIEVEMENTS = [
+  { id:'first_tap',   name:'FIRST BLOCK',    desc:'Mine your first coins',            icon:'⛏️',  check: g => g.cl >= 1 },
+  { id:'clicker100',  name:'CLICK FARM',     desc:'Tap 100 times',                    icon:'👆',  check: g => g.cl >= 100 },
+  { id:'first_rig',   name:'RIG ONLINE',     desc:'Buy your first mining rig',        icon:'💎',  check: g => Object.values(g.as).some(a=>a.l>0) },
+  { id:'full_rack',   name:'FULL RACK',      desc:'Own at least 1 of every rig tier', icon:'🏭',  check: g => ASSETS.every(a=>g.as[a.id].l>0) },
+  { id:'lvl5',        name:'RISING STAR',    desc:'Reach Level 5',                    icon:'📈',  check: g => g.lvl >= 5 },
+  { id:'lvl10',       name:'TOP TIER',       desc:'Reach Level 10',                   icon:'🏆',  check: g => g.lvl >= 10 },
+  { id:'first_star',  name:'PRESTIGE I',     desc:'Earn your first star',             icon:'⭐',  check: g => g.stars >= 1 },
+  { id:'five_stars',  name:'PRESTIGE V',     desc:'Earn 5 stars',                     icon:'🌟',  check: g => g.stars >= 5 },
+  { id:'bill_paid',   name:'BILL PAYER',     desc:'Pay a power bill',                 icon:'🔌',  check: g => g.billsPaid >= 1 },
+  { id:'millionaire', name:'MILLIONAIRE',    desc:'Hold $1,000,000 at once',          icon:'💰',  check: g => g.b >= 1000000 },
+  { id:'greentech',   name:'GREEN ENERGY',   desc:'Install all energy upgrades',      icon:'♻️',  check: g => POWER_UPGRADES.every(p=>g.pwr[p.id]) },
+  { id:'surge10',     name:'SURGE ADDICT',   desc:'Use surge 10 times',               icon:'⚡',  check: g => g.surgeCount >= 10 },
+];
+
+const SUFFIX = ['','K','M','B','T','Q','Qu','Sx','Sp','Oc','No','Dc'];
+
+// ═══════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════
+let g = {
+  b:0, te:0, cl:0, pr:0, res:0, as:{},
+  sa:false, sd:0, sc:0,
+  lvl:1, lte:0,
+  stars:0, bestRun:0,
+  pwr:{},
+  ab:false, abd:0,
+  clvl:0,
+  bt:300, be:0, bd:0, bo:0, ut:0,
+  ach:[],
+  billsPaid:0,
+  surgeCount:0
+};
+ASSETS.forEach(a => g.as[a.id] = {l:0,p:0});
+POWER_UPGRADES.forEach(p => g.pwr[p.id] = false);
+
+let currentTab = 'mining';
+let billModalOpen = false;
+let lastBillState = -1;
+let pendingAch = [];
+
+// ═══════════════════════════════════════════
+//  CANVAS BACKGROUND
+// ═══════════════════════════════════════════
+(function initCanvas() {
+  const canvas = document.getElementById('canvas-bg');
+  const ctx = canvas.getContext('2d');
+  let W, H, nodes = [], edges = [];
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    nodes = Array.from({length:40}, () => ({
+      x: Math.random()*W, y: Math.random()*H,
+      vx: (Math.random()-0.5)*0.3, vy: (Math.random()-0.5)*0.3,
+      r: Math.random()*2+1
+    }));
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  let t = 0;
+  function draw() {
+    ctx.clearRect(0,0,W,H);
+    t += 0.005;
+    nodes.forEach(n => {
+      n.x += n.vx; n.y += n.vy;
+      if(n.x < 0||n.x > W) n.vx *= -1;
+      if(n.y < 0||n.y > H) n.vy *= -1;
+    });
+    // edges
+    for(let i=0;i<nodes.length;i++) for(let j=i+1;j<nodes.length;j++) {
+      const dx=nodes[i].x-nodes[j].x, dy=nodes[i].y-nodes[j].y;
+      const dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist<120) {
+        ctx.beginPath();
+        ctx.moveTo(nodes[i].x,nodes[i].y);
+        ctx.lineTo(nodes[j].x,nodes[j].y);
+        ctx.strokeStyle=`rgba(0,200,255,${0.12*(1-dist/120)})`;
+        ctx.lineWidth=0.5;
+        ctx.stroke();
+      }
+    }
+    // nodes
+    nodes.forEach(n => {
+      ctx.beginPath();
+      ctx.arc(n.x,n.y,n.r,0,Math.PI*2);
+      ctx.fillStyle='rgba(0,229,255,0.5)';
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ═══════════════════════════════════════════
+//  AUDIO
+// ═══════════════════════════════════════════
+let audio;
+function play(f, d=0.1, t='sine', v=0.1) {
+  try {
+    if(!audio) audio = new (window.AudioContext||window.webkitAudioContext)();
+    if(audio.state==='suspended') audio.resume();
+    const o=audio.createOscillator(), gain=audio.createGain();
+    o.type=t; o.frequency.setValueAtTime(f,audio.currentTime);
+    o.frequency.exponentialRampToValueAtTime(f/2,audio.currentTime+d);
+    gain.gain.setValueAtTime(v,audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01,audio.currentTime+d);
+    o.connect(gain); gain.connect(audio.destination);
+    o.start(); o.stop(audio.currentTime+d);
+  } catch(e){}
+}
+
+// ═══════════════════════════════════════════
+//  PARTICLES & FLOATS
+// ═══════════════════════════════════════════
+function particle(x, y, col='#ffd600') {
+  const p=document.createElement('div');
+  p.style.cssText=`position:absolute;left:${x}px;top:${y}px;width:8px;height:8px;background:${col};border-radius:50%;z-index:1000;pointer-events:none;`;
+  document.getElementById('game').appendChild(p);
+  const ang=Math.random()*Math.PI*2, dist=40+Math.random()*60;
+  p.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${Math.cos(ang)*dist}px,${Math.sin(ang)*dist}px) scale(0)`,opacity:0}],
+    {duration:500,easing:'ease-out'}).onfinish=()=>p.remove();
+}
+
+function floatTxt(x, y, txt, col='#ffd600', dur=900) {
+  const el=document.createElement('div');
+  el.textContent=txt;
+  el.style.cssText=`position:absolute;left:${x}px;top:${y}px;color:${col};font-weight:900;font-family:'Orbitron',monospace;font-size:22px;z-index:1000;pointer-events:none;text-shadow:0 2px 12px rgba(0,0,0,0.6);letter-spacing:-0.02em;`;
+  document.getElementById('game').appendChild(el);
+  el.animate([
+    {transform:'translate(-50%,0) scale(0.7)',opacity:0},
+    {transform:'translate(-50%,-100px) scale(1.1)',opacity:1,offset:0.25},
+    {transform:'translate(-50%,-200px) scale(1)',opacity:0}
+  ], {duration:dur}).onfinish=()=>el.remove();
+}
+
+function toast(msg, col='var(--accent)') {
+  const t=document.createElement('div');
+  t.className='toast';
+  t.style.color=col;
+  t.style.borderColor=col.replace('var(--accent)','rgba(0,229,255,0.3)');
+  t.textContent=msg;
+  document.getElementById('toast-container').appendChild(t);
+  setTimeout(()=>t.remove(), 3000);
+}
+
+// ═══════════════════════════════════════════
+//  FORMAT
+// ═══════════════════════════════════════════
+function fmt(n) {
+  const abs=Math.abs(n);
+  if(abs<1000) return n.toFixed(abs<10?2:0);
+  const e=Math.min(Math.floor(Math.log10(abs)/3), SUFFIX.length-1);
+  return (n/Math.pow(10,e*3)).toFixed(2)+SUFFIX[e];
+}
+
+// ═══════════════════════════════════════════
+//  GAME CALCS
+// ═══════════════════════════════════════════
+function getPrestigeMulti() { return 1 + g.pr*0.25; }
+function getBoostMulti() { return (g.ab?2:1)*(g.sa?3:1); }
+function getResMult() { return Math.pow(1.15, g.res); }
+
+function getClickCost() { return Math.round(50 * Math.pow(4, g.clvl)); }
+function getClickPower() { return Math.pow(3, g.clvl) * getPrestigeMulti() * getBoostMulti(); }
+
+function cost(id) {
+  const a=ASSETS.find(x=>x.id===id);
+  return Math.ceil(a.c * Math.pow(1.15, g.as[id].l));
+}
+function inc(id) {
+  const a=ASSETS.find(x=>x.id===id);
+  return a.inc * g.as[id].l * getResMult() * getPrestigeMulti() * getBoostMulti();
+}
+function getCPS() {
+  return ASSETS.reduce((s,a) => {
+    const s2 = g.as[a.id];
+    if(s2.l===0) return s;
+    return s + (inc(a.id) / a.t) * 1000;
+  }, 0);
+}
+function getBillRate() {
+  let r=0.5;
+  POWER_UPGRADES.forEach(p => { if(g.pwr[p.id]) r -= p.reduction; });
+  return Math.max(r, 0.05);
+}
+
+// ═══════════════════════════════════════════
+//  UI UPDATE
+// ═══════════════════════════════════════════
+function update() {
+  // Balance
+  document.getElementById('balance').textContent='$'+fmt(g.b);
+  document.getElementById('cps').textContent='+'+fmt(getCPS());
+
+  // Header pills
+  document.getElementById('s-stars').textContent=g.stars;
+  document.getElementById('s-btc').textContent=(g.te/40000).toFixed(6);
+
+  // Level
+  document.getElementById('level-badge').textContent='LVL '+g.lvl;
+  const req=LEVELS[g.lvl-1].req;
+  const pct=Math.min(100,(g.lte/req)*100);
+  document.getElementById('lvl-bar').style.width=pct+'%';
+  document.getElementById('lvl-pct').textContent=Math.floor(pct)+'%';
+
+  // Stat strip
+  document.getElementById('tap-power-display').textContent='$'+fmt(getClickPower());
+  const billBox = document.getElementById('bill-status');
+  if(g.bd>0) {
+    billBox.textContent='$'+fmt(g.bd);
+    billBox.className='sbox-v r';
+  } else {
+    billBox.textContent='Clear';
+    billBox.className='sbox-v g';
+  }
+  const boostEl=document.getElementById('boost-status');
+  if(g.sa) { boostEl.textContent='SURGE'; boostEl.style.color='var(--orange)'; }
+  else if(g.ab) { boostEl.textContent='2X ON'; boostEl.style.color='var(--green)'; }
+  else { boostEl.textContent='Off'; boostEl.style.color='var(--dim)'; }
+
+  // Mining cards
+  document.getElementById('res-cost').textContent='$'+fmt(1000*Math.pow(6,g.res));
+  document.getElementById('res-lvl').textContent='Lv '+g.res;
+  document.getElementById('click-cost').textContent='$'+fmt(getClickCost());
+  document.getElementById('click-lvl').textContent='Lv '+g.clvl;
+  document.getElementById('click-power').textContent='+$'+fmt(getClickPower())+' /tap';
+  document.getElementById('res-card').classList.toggle('can-buy', g.b >= 1000*Math.pow(6,g.res));
+  document.getElementById('click-card').classList.toggle('can-buy', g.b >= getClickCost());
+
+  ASSETS.forEach(a => {
+    const card=document.getElementById('card-'+a.id); if(!card) return;
+    const c=cost(a.id);
+    const lvl=g.as[a.id].l;
+    const badge=card.querySelector('.owned-badge');
+    if(badge) badge.textContent='x'+lvl;
+    document.getElementById('inc-'+a.id).textContent=lvl>0?'$'+fmt(inc(a.id)):'—';
+    document.getElementById('cost-'+a.id).textContent=(lvl===0?'UNLOCK: ':'UPGRADE: ')+'$'+fmt(c);
+    card.classList.toggle('can-buy', g.b >= c);
+  });
+
+  POWER_UPGRADES.forEach(u => {
+    const owned=g.pwr[u.id];
+    const btn=document.getElementById('pbuy-'+u.id);
+    const cost2=document.getElementById('pcost-'+u.id);
+    const card=document.getElementById('pcard-'+u.id);
+    if(!btn||!cost2||!card) return;
+    btn.disabled = owned || g.b < u.cost;
+    btn.textContent = owned ? '✓ INSTALLED' : 'INSTALL';
+    cost2.textContent = owned ? 'Online' : '$'+fmt(u.cost);
+    card.classList.toggle('can-buy', !owned && g.b >= u.cost);
+  });
+
+  const disc = Math.round(POWER_UPGRADES.filter(p=>g.pwr[p.id]).reduce((s,p)=>s+p.reduction,0)*100);
+  document.getElementById('store-discount').textContent=disc+'%';
+  document.getElementById('store-rate').textContent=Math.round(getBillRate()*100)+'%';
+
+  // Stats modal
+  if(document.getElementById('modal').style.display==='flex') {
+    document.getElementById('st-total').textContent='$'+fmt(g.te);
+    document.getElementById('st-clicks').textContent=g.cl.toLocaleString();
+    document.getElementById('st-level').textContent=g.lvl+' / 10';
+    document.getElementById('st-stars').textContent='⭐ '+g.stars;
+    document.getElementById('st-bonus').textContent='+'+g.pr*25+'%';
+    document.getElementById('st-bill').textContent=g.bd>0?'$'+fmt(g.bd):'Clear';
+    document.getElementById('st-boost').textContent=g.ab?Math.ceil(g.abd)+'s remaining':'Offline';
+    document.getElementById('st-best').textContent='$'+fmt(g.bestRun||0);
+    const pb=document.getElementById('prestige-btn');
+    const can=g.b>=1000000;
+    pb.disabled=!can;
+    pb.textContent=can?'PRESTIGE FOR +25% BONUS':'PRESTIGE LOCKED (NEED $1M)';
+  }
+
+  // Ad button visibility
+  document.getElementById('ad-btn').classList.toggle('visible', !g.ab);
+
+  // Achievements check
+  checkAchievements();
+  updateLeaderboard();
+}
+
+// ═══════════════════════════════════════════
+//  ACHIEVEMENTS
+// ═══════════════════════════════════════════
+function checkAchievements() {
+  let newUnlock = false;
+  ACHIEVEMENTS.forEach(a => {
+    if(!g.ach.includes(a.id) && a.check(g)) {
+      g.ach.push(a.id);
+      toast('🏆 ACHIEVEMENT: '+a.name, 'var(--gold)');
+      play(1200, 0.5, 'sine', 0.2);
+      newUnlock = true;
+    }
+  });
+  if(newUnlock) renderAchievements();
+  const dot=document.getElementById('ach-dot');
+  if(dot) dot.classList.toggle('show', pendingAch.length>0);
+}
+
+function renderAchievements() {
+  const list=document.getElementById('ach-list');
+  if(!list) return;
+  list.innerHTML='';
+  ACHIEVEMENTS.forEach(a => {
+    const earned=g.ach.includes(a.id);
+    const d=document.createElement('div');
+    d.className='ach-card'+(earned?' earned':'');
+    d.innerHTML=`<div class="ach-icon">${a.icon}</div>
+      <div class="ach-body">
+        <div class="ach-name" style="color:${earned?'var(--gold)':'var(--dim)'}">${a.name}</div>
+        <div class="ach-desc">${a.desc}</div>
+      </div>
+      <div class="ach-status${earned?' done':''}">${earned?'✓ DONE':'—'}</div>`;
+    list.appendChild(d);
+  });
+}
+
+// ═══════════════════════════════════════════
+//  LEADERBOARD
+// ═══════════════════════════════════════════
+const TIERS = [
+  {name:'Rookie',min:0,max:0,col:'#888'},
+  {name:'Bronze',min:1,max:4,col:'#cd7f32'},
+  {name:'Silver',min:5,max:14,col:'#c0c0c0'},
+  {name:'Gold',min:15,max:29,col:'#ffd600'},
+  {name:'Diamond',min:30,max:Infinity,col:'#00e5ff'},
+];
+function getTier(stars) { return TIERS.find(t=>stars>=t.min&&stars<=t.max)||TIERS[0]; }
+function updateLeaderboard() {
+  const list=document.getElementById('rank-list'); if(!list) return;
+  const tier=getTier(g.stars);
+  list.innerHTML=`
+    <div class="rank-item"><span class="rank-num you">YOU</span><span class="rank-label">${tier.name} Baron</span><span class="rank-stars">⭐ ${g.stars}</span></div>
+    <div style="height:10px"></div>
+    <div style="font-family:var(--font-hud);font-size:9px;color:var(--dim);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:8px;">TIER THRESHOLDS</div>
+    ${TIERS.map((t,i)=>`<div class="rank-item" style="border-color:${t.col}22"><span class="rank-num" style="color:${t.col}">${i+1}</span><span class="rank-label">${t.name}</span><span class="rank-stars" style="color:${t.col}">⭐ ${t.min}${t.max===Infinity?'+':t.min===t.max?'':'-'+t.max}</span></div>`).join('')}
+  `;
+}
+
+// ═══════════════════════════════════════════
+//  TAB SWITCHING
+// ═══════════════════════════════════════════
+function switchTab(tab) {
+  currentTab=tab;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+tab).classList.add('active');
+  document.querySelectorAll('.nbtn').forEach(b=>b.classList.remove('active'));
+  const map={'mining':0,'store':1,'ach':2,'lb':3,'info':4};
+  document.querySelectorAll('.nbtn')[map[tab]]?.classList.add('active');
+  if(tab==='ach') { renderAchievements(); document.getElementById('ach-dot').classList.remove('show'); }
+  if(tab==='lb') updateLeaderboard();
+  document.getElementById('scroll').scrollTop=0;
+}
+
+// ═══════════════════════════════════════════
+//  TUTORIAL
+// ═══════════════════════════════════════════
+function closeTutorial() {
+  document.getElementById('tutorial').style.display='none';
+  toast('WELCOME, BARON. START MINING!', 'var(--gold)');
+}
+
+// ═══════════════════════════════════════════
+//  BILL MODAL
+// ═══════════════════════════════════════════
+function openBillModal() {
+  billModalOpen=true;
+  document.getElementById('bm-amount').textContent='$'+fmt(g.bd);
+  const rem=3600-g.ut;
+  document.getElementById('bm-countdown').textContent=rem>0?Math.ceil(rem/60)+' min':'OVERDUE!';
+  const canPay=g.b>=g.bd;
+  document.getElementById('bm-balance-check').textContent=canPay?'You have enough funds':'⚠️ Insufficient funds — earn more first!';
+  document.getElementById('bill-modal').style.display='flex';
+}
+function closeBillModal() {
+  billModalOpen=false;
+  document.getElementById('bill-modal').style.display='none';
+}
+
+// ═══════════════════════════════════════════
+//  EARNINGS
+// ═══════════════════════════════════════════
+function addEarnings(n) {
+  if(g.ut>=3600) return;
+  g.b+=n; g.te+=n; g.lte+=n; g.be+=n;
+  if(g.b>g.bestRun) g.bestRun=g.b;
+  const req=LEVELS[g.lvl-1].req;
+  if(g.lte>=req) {
+    if(g.lvl>=LEVELS.length) { completeStarRun(); return; }
+    g.lvl++;
+    g.lte=0;
+    play(1200,0.8,'sine',0.3);
+    toast('🎉 LEVEL '+g.lvl+' UNLOCKED!', 'var(--gold)');
+  }
+}
+
+function completeStarRun() {
+  g.stars++;
+  toast('⭐ STAR EARNED! You now have '+g.stars+' stars.', 'var(--gold)');
+  play(800,1,'sine',0.3);
+  setTimeout(()=>resetRunState(),2000);
+}
+
+function resetRunState() {
+  g.b=0; g.res=0; g.clvl=0; g.lvl=1; g.lte=0;
+  g.sa=false; g.sd=0; g.sc=0; g.ab=false; g.abd=0;
+  g.bt=300; g.be=0; g.bd=0; g.bo=0; g.ut=0;
+  g.billsPaid=0; g.surgeCount=0;
+  ASSETS.forEach(a=>g.as[a.id]={l:0,p:0});
+  POWER_UPGRADES.forEach(p=>g.pwr[p.id]=false);
+  document.body.classList.remove('surge');
+  lastBillState=-1;
+  create();
+  update();
+}
+
+// ═══════════════════════════════════════════
+//  ACTIONS
+// ═══════════════════════════════════════════
+function mine(e) {
+  if(g.ut>=3600) {
+    floatTxt(window.innerWidth/2, window.innerHeight/2, '⚡ PAY BILL ⚡', '#ff1744', 1400);
+    play(100,0.3,'sawtooth',0.1);
+    return;
+  }
+  const rect=document.getElementById('mine-area').getBoundingClientRect();
+  const x=e.clientX||rect.left+rect.width/2;
+  const y=e.clientY||rect.top+30;
+  const crit=Math.random()<0.12;
+  const pwr=getClickPower()*(crit?6:1);
+  addEarnings(pwr);
+  g.cl++;
+  if(crit) {
+    floatTxt(x,y,'CRIT! +$'+fmt(pwr),'#ff6d00',1200);
+    play(800,0.2,'square',0.05);
+  } else {
+    floatTxt(x,y,'+$'+fmt(pwr),'#00e676',600);
+    play(400+Math.random()*200,0.1,'sine',0.025);
+  }
+  for(let i=0;i<5;i++) particle(x,y, crit?'#ff6d00':'#ffd600');
+  update();
+}
+
+function buy(id) {
+  const c=cost(id);
+  if(g.b>=c) {
+    g.b-=c; g.as[id].l++;
+    play(600,0.2,'triangle');
+    floatTxt(window.innerWidth/2, 200, ASSETS.find(a=>a.id===id).n+' UPGRADED!', 'var(--accent)', 800);
+    update();
+  }
+}
+
+function buyRes() {
+  const c=1000*Math.pow(6,g.res);
+  if(g.b>=c) {
+    g.b-=c; g.res++;
+    play(1000,0.4,'sine');
+    toast('OVERCLOCKED! +15% global income');
+    update();
+  }
+}
+
+function buyClick() {
+  const c=getClickCost();
+  if(g.b>=c) {
+    g.b-=c; g.clvl++;
+    play(700,0.2,'triangle');
+    toast('TAP POWER UPGRADED → $'+fmt(getClickPower())+'/tap');
+    update();
+  }
+}
+
+function surge() {
+  if(!g.sa && g.sc<=0) {
+    g.sa=true; g.sd=12; g.sc=60; g.surgeCount++;
+    document.body.classList.add('surge');
+    play(800,0.5,'square');
+    toast('⚡ SURGE ACTIVE — 3X FOR 12 SECONDS!', 'var(--orange)');
+  }
+}
+
+function payBill() {
+  if(g.bd<=0) return;
+  const payment=Math.min(g.b,g.bd);
+  if(payment<=0) { toast('NOT ENOUGH CASH!','var(--red)'); return; }
+  g.b-=payment; g.bd-=payment; g.billsPaid++;
+  if(g.bd<=0.001) { g.bd=0; g.bo=0; g.ut=0; document.getElementById('powercut').classList.remove('show'); }
+  play(200,0.5,'sine',0.3);
+  toast('BILL PAID: -$'+fmt(payment),'var(--green)');
+  update();
+}
+
+function prestige() {
+  if(g.b<1000000) return;
+  if(!confirm('RESET ALL PROGRESS FOR +25% PERMANENT BONUS?')) return;
+  g.pr++;
+  resetRunState();
+  toggleStats(false);
+  play(200,0.8,'square',0.3);
+  toast('⭐ PRESTIGE! +25% BONUS ACTIVE','var(--gold)');
+}
+
+function hardReset() {
+  if(!confirm('DELETE ALL DATA AND START FROM ZERO?')) return;
+  localStorage.removeItem('hashBaronSave');
+  location.reload();
+}
+
+function watchAd() {
+  if(g.ab) return;
+  const adModal=document.createElement('div');
+  adModal.style.cssText=`position:fixed;top:0;left:0;width:100%;height:100%;background:#000;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:20px;font-family:'Orbitron',monospace;`;
+  adModal.innerHTML=`<div style="font-size:14px;letter-spacing:0.2em;color:#00e5ff">WATCHING AD</div><div id="ad-t" style="font-size:64px;font-weight:900;color:#ffd600">5</div><div style="font-size:11px;color:#555;letter-spacing:0.15em">YOUR AD HERE</div>`;
+  document.body.appendChild(adModal);
+  let t2=5;
+  const iv=setInterval(()=>{
+    t2--;
+    const el=document.getElementById('ad-t');
+    if(el) el.textContent=t2;
+    if(t2<=0){
+      clearInterval(iv); adModal.remove();
+      g.ab=true; g.abd=300;
+      toast('▶ 2X BOOST ACTIVE — 5 MINUTES!','var(--green)');
+      play(1000,0.5,'sine',0.2);
+      update();
+    }
+  },1000);
+}
+
+function toggleStats(s) {
+  document.getElementById('modal').style.display=s?'flex':'none';
+  if(s) update();
+}
+
+// ═══════════════════════════════════════════
+//  BUILD UI
+// ═══════════════════════════════════════════
+function create() {
+  const sc=document.getElementById('assets-container');
+  sc.innerHTML=`
+    <div class="acard" id="res-card" onclick="buyRes()">
+      <div class="buy-now-badge">BUY</div>
+      <div class="acard-top">
+        <div class="acard-icon">🧪</div>
+        <div class="acard-info">
+          <div class="acard-name" style="color:#00e676">OVERCLOCKING</div>
+          <div class="acard-sub">+15% global income per level</div>
+        </div>
+        <div class="acard-right">
+          <div class="acard-inc" style="color:#00e676">+15%</div>
+          <div class="acard-per">global</div>
+        </div>
+      </div>
+      <div class="acard-bar-wrap">
+        <div class="acard-bar" style="background:#00e676;width:100%"></div>
+        <div class="acard-bar-lbl"><span id="res-lvl">Lv 0</span> · <span id="res-cost">$1,000</span></div>
+      </div>
+    </div>
+    <div class="acard" id="click-card" onclick="buyClick()">
+      <div class="buy-now-badge">BUY</div>
+      <div class="acard-top">
+        <div class="acard-icon">⚡</div>
+        <div class="acard-info">
+          <div class="acard-name" style="color:#ffd600">QUANTUM TAPPING</div>
+          <div class="acard-sub" id="click-power">+$1 per tap</div>
+        </div>
+        <div class="acard-right">
+          <div class="acard-inc" style="color:#ffd600" id="tap-inc">×3</div>
+          <div class="acard-per">per lvl</div>
+        </div>
+      </div>
+      <div class="acard-bar-wrap">
+        <div class="acard-bar" style="background:#ffd600;width:100%"></div>
+        <div class="acard-bar-lbl"><span id="click-lvl">Lv 0</span> · <span id="click-cost">$50</span></div>
+      </div>
+    </div>
+  `;
+  ASSETS.forEach(a=>{
+    const card=document.createElement('div');
+    card.className='acard'; card.id='card-'+a.id;
+    card.onclick=()=>buy(a.id);
+    card.innerHTML=`
+      <div class="buy-now-badge">BUY</div>
+      <div class="acard-top">
+        <div class="acard-icon" style="border-color:${a.col}33">
+          ${a.i}
+          <div class="owned-badge">x0</div>
+        </div>
+        <div class="acard-info">
+          <div class="acard-name" style="color:${a.col}">${a.n}</div>
+          <div class="acard-sub">Cycle: ${a.t/1000}s</div>
+        </div>
+        <div class="acard-right">
+          <div class="acard-inc" style="color:${a.col}" id="inc-${a.id}">—</div>
+          <div class="acard-per">/cycle</div>
+        </div>
+      </div>
+      <div class="acard-bar-wrap">
+        <div class="acard-bar" id="bar-${a.id}" style="background:${a.col}"></div>
+        <div class="acard-bar-lbl" id="cost-${a.id}">UNLOCK: $${fmt(a.c)}</div>
+      </div>
+    `;
+    sc.appendChild(card);
+  });
+
+  // Power store
+  const ps=document.getElementById('power-store');
+  ps.innerHTML='';
+  POWER_UPGRADES.forEach(u=>{
+    const d=document.createElement('div');
+    d.className='pcard'; d.id='pcard-'+u.id;
+    d.innerHTML=`
+      <div class="pcard-icon">${u.icon}</div>
+      <div class="pcard-body">
+        <div class="pcard-name">${u.name}</div>
+        <div class="pcard-blurb">${u.blurb}</div>
+        <div class="pcard-cost" id="pcost-${u.id}">$${fmt(u.cost)}</div>
+      </div>
+      <button class="pcard-buy" id="pbuy-${u.id}" onclick="buyPower('${u.id}')">INSTALL</button>
+    `;
+    ps.appendChild(d);
+  });
+}
+
+function buyPower(id) {
+  const u=POWER_UPGRADES.find(x=>x.id===id);
+  if(!u||g.pwr[id]||g.b<u.cost) return;
+  g.b-=u.cost; g.pwr[id]=true;
+  play(900,0.4,'sine',0.2);
+  toast('⚡ '+u.name.toUpperCase()+' ONLINE — bill rate reduced!','var(--green)');
+  update();
+}
+
+// ═══════════════════════════════════════════
+//  SAVE / LOAD
+// ═══════════════════════════════════════════
+function save() { localStorage.setItem('hashBaronSave', JSON.stringify(g)); }
+function load() {
+  const s=localStorage.getItem('hashBaronSave');
+  if(!s) return;
+  try {
+    const l=JSON.parse(s);
+    const keys=['b','te','cl','pr','res','clvl','lvl','lte','stars','bestRun','ab','abd','bt','be','bd','bo','ut','billsPaid','surgeCount'];
+    keys.forEach(k=>{ if(l[k]!==undefined) g[k]=l[k]; });
+    if(l.pwr) POWER_UPGRADES.forEach(p=>{ if(l.pwr[p.id]!==undefined) g.pwr[p.id]=l.pwr[p.id]; });
+    if(l.as) ASSETS.forEach(a=>{ if(l.as[a.id]) { g.as[a.id].l=l.as[a.id].l||0; g.as[a.id].p=l.as[a.id].p||0; } });
+    if(l.ach) g.ach=l.ach;
+  } catch(e) { console.warn('Load failed',e); }
+}
+
+// ═══════════════════════════════════════════
+//  GAME LOOP
+// ═══════════════════════════════════════════
+let last=Date.now();
+function loop() {
+  const now=Date.now(), dt=(now-last)/1000; last=now;
+
+  // Surge timer
+  const sb=document.getElementById('surge-btn'), st=document.getElementById('surge-timer');
+  if(g.sa) {
+    g.sd-=dt;
+    if(g.sd<=0) { g.sa=false; document.body.classList.remove('surge'); toast('SURGE ENDED','var(--orange)'); }
+    sb.classList.add('ready'); st.textContent=Math.ceil(g.sd)+'s';
+  } else {
+    if(g.sc>0) g.sc-=dt;
+    if(g.sc<=0) { sb.classList.add('ready'); st.textContent='SURGE'; }
+    else { sb.classList.remove('ready'); st.textContent=Math.ceil(g.sc)+'s'; }
+  }
+
+  // Bill timer
+  g.bt-=dt;
+  if(g.bt<=0) {
+    const billAmt=g.be*getBillRate();
+    if(billAmt>0) {
+      g.bd+=billAmt; g.bo+=billAmt; g.be=0;
+      play(400,0.5,'sawtooth',0.2);
+      openBillModal();
+    }
+    g.bt=300;
+  }
+  document.getElementById('store-next').textContent=
+    Math.floor(g.bt/60)+':'+(Math.floor(g.bt%60)<10?'0':'')+Math.floor(g.bt%60);
+
+  // Bill HUD button
+  const bb=document.getElementById('bill-btn');
+  if(g.bd>0) {
+    g.ut+=dt;
+    bb.classList.add('visible');
+    const rem=3600-g.ut;
+    let ico='🔌', clr='linear-gradient(135deg,#ffd600,#ff8f00)', txt='BILL';
+    if(rem<=0) {
+      ico='🚫'; clr='linear-gradient(135deg,#ff1744,#7f0000)'; txt='CUT!';
+      document.getElementById('powercut').classList.add('show');
+    } else if(rem<600) {
+      ico='⚠️'; clr='linear-gradient(135deg,#ff6d00,#ffd600)';
+      txt=Math.ceil(rem/60)+'m';
+    }
+    document.getElementById('bill-icon').textContent=ico;
+    document.getElementById('bill-timer-txt').textContent=txt;
+    bb.style.background=clr;
+    // Update bill modal if open
+    if(billModalOpen) {
+      document.getElementById('bm-countdown').textContent=rem>0?Math.ceil(rem/60)+' min':'OVERDUE!';
+    }
+  } else {
+    bb.classList.remove('visible');
+    document.getElementById('powercut').classList.remove('show');
+    g.ut=0;
+  }
+
+  // Ad boost countdown
+  if(g.ab) { g.abd-=dt; if(g.abd<=0) { g.ab=false; toast('BOOST EXPIRED','var(--red)'); update(); } }
+
+  // Asset progress
+  ASSETS.forEach(a=>{
+    const s=g.as[a.id];
+    if(s&&s.l>0) {
+      s.p+=(dt/a.t)*100;
+      if(s.p>=100) {
+        const cycles=Math.floor(s.p/100);
+        s.p%=100;
+        addEarnings(inc(a.id)*cycles);
+      }
+      const bar=document.getElementById('bar-'+a.id);
+      if(bar) bar.style.width=s.p+'%';
+    }
+  });
+
+  update();
+  requestAnimationFrame(loop);
+}
+
+// ═══════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════
+window.onload=()=>{
+  load();
+  create();
+  renderAchievements();
+  update();
+  updateLeaderboard();
+  // Show tutorial only on first ever load
+  if(!localStorage.getItem('hashBaronSeen')) {
+    document.getElementById('tutorial').style.display='flex';
+    localStorage.setItem('hashBaronSeen','1');
+  } else {
+    document.getElementById('tutorial').style.display='none';
+  }
+  setInterval(save, 8000);
+  requestAnimationFrame(loop);
+};
+</script>
+</body>
+</html>
